@@ -49,3 +49,14 @@ After the first run, I paused for the cost check. You checked your billing ($0) 
 ## Checkpoint 4: Final report
 
 See `docs/final-report.md`. No agent run failed, so there was no real failure to study. Instead, the report explains the wrong answer I planted on purpose in Checkpoint 1. I read all 10 run records. Every command the agent ran stayed in its own work folder. I scanned all saved files for API key text and found none. This matters because run records may be shared later, and a leaked key in one of them would be a real problem.
+
+## Checkpoint 5: Harder test (5 Medium puzzles, 3 runs each)
+
+**What I did.** I wrote `run_batch.py`. It runs the first 5 Medium puzzles, 3 times each, with both versions: 30 runs in one go. It reuses `run_one.py` and `grade.py`, so both versions get exactly the same setup. Results are in `runs/hard/` and `docs/harder-test-report.md`.
+
+**What this step showed.**
+- Medium puzzles DO make the agent fail: 9 of 30 runs failed. The Easy test had 0 failures.
+- Baseline passed 10/15 and improved passed 11/15. That is about the same. One run apart is luck-sized.
+- Most failures were not "forgot to run the examples". The agent ran tests every time. It failed because the examples were too few to catch a wrong idea, or because the grader's setup breaks `pow(a, b, mod)`, or because it left test lines in the answer file.
+
+**Why it matters.** A fix should target the real cause. "Run the examples" doesn't help when the examples already pass. Also, a test can fail for reasons that have nothing to do with the agent (the `pow` problem). So always read a few failures before you trust a score.
