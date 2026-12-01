@@ -1,6 +1,7 @@
 """HARDER TEST: run the first 5 Medium puzzles, baseline vs improved, 3 times each.
 
-Usage:  python -B run_batch.py
+Usage:  python -B run_batch.py          (harder test: baseline vs improved -> runs/hard/)
+        python -B run_batch.py hard2    (fixtests vs suggested -> runs/hard2/, plus pow side check)
 
 - Uses the same agent call, task text, extra line and grader as run_one.py / grade.py
   (imported, not copied), so the only difference between versions is IMPROVED_EXTRA.
@@ -34,6 +35,18 @@ PAUSE_BETWEEN_RUNS = 10  # seconds, to stay gentle with the free per-minute limi
 
 HARD_DIR = os.path.join(HERE, "runs", "hard")
 RESULTS = os.path.join(HARD_DIR, "results.jsonl")
+
+# "hard2" set (python -B run_batch.py hard2): two new one-line variants, both added to the BASELINE text.
+# Decided before any hard2 run; see docs/decisions.md items 41-42.
+HARD2_EXTRAS = {
+    "fixtests": ("- solution.py must contain only the import-free class Solution (plus any helper code "
+                 "the answer needs). Put any test code in a separate file (for example test_solution.py), "
+                 "never in solution.py.\n"),
+    "suggested": "- Also test a few small cases you make up yourself, and keep solution.py free of test code.\n",
+}
+ALL_EXTRAS = dict(EXTRAS, **HARD2_EXTRAS)
+KEY_PROBLEM_RE = re.compile(r'leaked|API key not valid|API_KEY_INVALID|PERMISSION_DENIED|"code":\s*403|'
+                            r'status 403|403 Forbidden|disabled', re.IGNORECASE)
 BUSY_WORDS = ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "RateLimit", "overloaded")
 BILLING_RE = re.compile(r"billing|payment|upgrade|quota", re.IGNORECASE)
 # Google's normal free-tier 429 text. It is handled by the retry rule, not the billing stop.
@@ -49,6 +62,9 @@ def billing_problem(log):
     """Return a short reason if the log has billing-type text beyond the normal 429 text."""
     if PER_DAY_RE.search(log):
         return "a PER-DAY quota limit (waiting will not help)"
+    k = KEY_PROBLEM_RE.search(log)
+    if k:
+        return f"a key/access problem word {k.group(0)!r}"
     cleaned = log
     for phrase in STANDARD_429_TEXT:
         cleaned = cleaned.replace(phrase, "")
@@ -74,7 +90,7 @@ def one_run(task_id, variant, k):
         return None
 
     problem = load_problem(task_id)
-    task_text = TASK_TEMPLATE.format(query=problem["query"], extra=EXTRAS[variant])
+    task_text = TASK_TEMPLATE.format(query=problem["query"], extra=ALL_EXTRAS[variant])
     for attempt in range(MAX_TRIES):
         if WAIT_SECONDS[attempt]:
             print(f"  waiting {WAIT_SECONDS[attempt]}s before retry...", flush=True)
@@ -113,6 +129,16 @@ def one_run(task_id, variant, k):
     row = {"task_id": task_id, "variant": variant, "repeat": k, "passed": passed,
            "result": result, "laps": api_calls, "hit_cap": hit_cap,
            "exit_status": exit_status, "cost_estimate": cost, "tries": attempt + 1}
+    if POW_SIDE_CHECK and not passed and "pow expected" in str(result):
+        # Side check only (NOT the official score): same answer with Python's normal pow put back.
+        fix_dir = os.path.join(run_dir, "powfix")
+        os.makedirs(fix_dir)
+        with open(answer_path, encoding="utf-8") as f:
+            fixed = "from builtins import pow\n" + f.read()
+        with open(os.path.join(fix_dir, "solution.py"), "w", encoding="utf-8") as f:
+            f.write(fixed)
+        print("  pow side check:", flush=True)
+        row["pow_fixed_passed"] = bool(grade(task_id, fixed, fix_dir)["passed"])
     with open(os.path.join(run_dir, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(row, f, indent=2)
     log_result(row)
@@ -139,5 +165,14 @@ def main():
     print(f"BATCH DONE: {done} runs finished.", flush=True)
 
 
+POW_SIDE_CHECK = False
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        if sys.argv[1:] != ["hard2"]:
+            raise SystemExit(__doc__)
+        VARIANTS = ["fixtests", "suggested"]
+        HARD_DIR = os.path.join(HERE, "runs", "hard2")
+        RESULTS = os.path.join(HARD_DIR, "results.jsonl")
+        POW_SIDE_CHECK = True
     main()

@@ -60,3 +60,15 @@ See `docs/final-report.md`. No agent run failed, so there was no real failure to
 - Most failures were not "forgot to run the examples". The agent ran tests every time. It failed because the examples were too few to catch a wrong idea, or because the grader's setup breaks `pow(a, b, mod)`, or because it left test lines in the answer file.
 
 **Why it matters.** A fix should target the real cause. "Run the examples" doesn't help when the examples already pass. Also, a test can fail for reasons that have nothing to do with the agent (the `pow` problem). So always read a few failures before you trust a score.
+
+## Checkpoint 6: Hard2 test (two new one-line fixes)
+
+**What I did.** I tried two new extra lines on the same 5 Medium puzzles, 3 runs each, 30 runs in all. "fixtests" says: keep test code out of solution.py. "suggested" says: test a few made-up cases too, and keep solution.py free of test code. Full report: `docs/hard2-report.md`.
+
+**What this step showed.**
+- Both new versions passed 12 of 15, a bit more than the old 10 and 11. That gap is only 1 or 2 runs, which is noise.
+- The "leftover test lines" failure went away (0 of 30 new runs).
+- The grader's `pow` problem is now the biggest cause of failure. No prompt line fixes it, because the agent can't see the grader's setup. With `pow` fixed, fixtests got 15/15 and suggested got 14/15.
+- The 403 errors from your AI Studio page are not in any run file.
+
+**Why it matters.** A one-line fix can remove one kind of mistake (here, test lines left in the answer file). But it can't fix a problem in the test setup itself. To learn more, the next step would be either more runs per version or a fix for the `pow` problem. A fix like that is a change to the grading, so you would need to decide it.

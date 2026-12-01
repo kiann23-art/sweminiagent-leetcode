@@ -48,3 +48,35 @@ Choices I made while you were away, and why.
 36. **Kind A check:** to explain the 3 `shortest-distance` failures (the grader gave no message), I compared each answer against a simple full search on tiny made-up inputs and found a small case where it goes wrong. I ran this only on the answer files, with no Gemini calls.
 37. **Not done on purpose:** no commit or push. And `eval_lcd/__pycache__/__init__.cpython-314.pyc` in the dataset folder (see item 30) is still there. It is safe to delete if you say so.
 38. **Cleanup (approved 2026-12-01):** you said yes, so I deleted `/workspaces/LeetCodeDataset/eval_lcd/__pycache__/__init__.cpython-314.pyc` (147 bytes) and then the `__pycache__` folder, which was empty after that. Nothing else in the dataset folder was touched.
+
+## Hard2 test (2026-12-01): design fixed BEFORE any run
+
+39. **Phase 1 backup done first:** commit `ba55f8c` "Add harder-test batch runner and report", pushed to `origin/main`.
+40. **Puzzles, model and cap:** the same 5 Medium puzzles as the harder test (items 20 and 21). Same model, same 15-lap cap, same `lcd_agent.yaml`, same task template from `run_one.py`. Baseline and improved are NOT rerun. Their numbers come from `runs/hard/`.
+41. **Version A, "fixtests":** the baseline task text plus ONE added rule, word for word:
+    `- solution.py must contain only the import-free class Solution (plus any helper code the answer needs). Put any test code in a separate file (for example test_solution.py), never in solution.py.`
+42. **Version B, "suggested":** the baseline task text plus ONE added line, copied word for word from `docs/harder-test-report.md` section 4:
+    `Also test a few small cases you make up yourself, and keep solution.py free of test code.`
+    It is added as `- Also test a few small cases you make up yourself, and keep solution.py free of test code.` (the leading "- " matches the other rules). The line starts with "Also", as if it follows the improved line. I add it to the **baseline** text, NOT to the improved text. That way A and B each differ from baseline by exactly one line, and they can be compared fairly.
+43. **Runs:** 3 per puzzle per version, so 5 × 2 × 3 = 30, with a hard cap of 30. Order per puzzle: A-r1, B-r1, A-r2, B-r2, A-r3, B-r3.
+44. **Folders:** `runs/hard2/<variant>/<task_id>-r<k>/`. An existing folder is skipped, never overwritten. A busy retry renames the folder to `-busy-try<n>`. Nothing is deleted. `runs/hard/`, `runs/baseline/` and `runs/improved/` are not touched.
+45. **Code:** `run_batch.py` gets a `hard2` option (`python -B run_batch.py hard2`). Without the option it behaves exactly as before. `run_one.py` is not changed.
+46. **Official score:** same as before. `grade.py` is unchanged, and its `GRADER RESULT` line decides pass or fail.
+47. **pow side check (separate column, not the official score):** this runs only when the official result text contains `pow expected`. The script copies `solution.py` to `<run>/powfix/solution.py` with `from builtins import pow` added as the first line, then grades it with the same `grade.py` into `<run>/powfix/`. Its result goes in `pow_fixed_passed`. For baseline and improved, the side check numbers come from the harder test report (12/15 and 13/15).
+48. **Stop guards (checked after every run, and they stop ALL Gemini runs):**
+    - Billing, payment, upgrade or quota words, after removing Google's normal per-minute 429 text. Same as item 33.
+    - A per-day quota.
+    - NEW: key or access problems. The patterns are `leaked`, `API key not valid`, `API_KEY_INVALID`, `PERMISSION_DENIED`, `"code": 403`, `status 403`, `403 Forbidden`, and `disabled`. A plain "403" is NOT used, because the old logs contain "403" only as digits inside Gemini's random tool-call IDs (I checked).
+49. **429 or 503:** up to 3 tries, waiting 0 s, 60 s, then 120 s. If all 3 fail, the batch stops.
+50. **Pause between runs:** 10 s, the same as the harder test.
+51. **Failure kinds** (sorted by reading each failure after the runs):
+    - "grader pow problem": the result says `pow expected`.
+    - "leftover test lines": the result says `name ... is not defined`, or there is test code at the bottom of solution.py that crashes on import.
+    - "wrong idea": a plain `failed:` where the logic gives wrong answers.
+    - "other": anything else.
+    If a run fits two kinds, I count the one the grader actually hit first.
+52. **The 403 question:** before any run, I searched every saved run file for 403. The only hits are the digits "403" inside random tool-call IDs, in 3 trajectories. No 403 error message was found. More in the hard2 report.
+53. **Hard2 result:** 30 of 30 runs finished, all on the first try, with no stop guard. Two runs got short per-minute 429s that mini handled itself, and neither changed a result.
+54. **Failure sorting:** the `timed out` run (suggested, shortest-distance r2) counts as "wrong idea". A tiny test showed its shortcut loops forever when roads cross. The 5 `pow expected` failures count as "grader pow problem". All 5 passed the side check.
+55. **403 search:** all 636 run text files were checked. No 403 or key-error message was found. Every "403" is just digits inside an ID, cost or clock number. I gave the run time windows in the report so you can match them with the AI Studio times.
+56. **Phase 3 backup:** only code and docs, the same as Phase 1. `runs/` is ignored.
