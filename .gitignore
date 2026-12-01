@@ -1,0 +1,10 @@
+# Python cache files (Python remakes these by itself)
+__pycache__/
+*.pyc
+
+# Run outputs, secrets, and agent logs (never commit)
+runs/
+.env
+*.env
+trajectory.json
+mini_log.txt

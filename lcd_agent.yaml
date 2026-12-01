@@ -1,0 +1,12 @@
+# Extra settings for mini, merged on top of mini's built-in mini.yaml.
+agent:
+  step_limit: 15        # at most 15 "laps" (model calls) per puzzle
+  cost_limit: 1.0       # stop if a run's cost estimate passes $1
+environment:
+  timeout: 30           # each shell command may run at most 30 seconds
+  env:
+    # Hide API keys from the commands the model runs.
+    # (mini itself still has the key, so it can talk to Gemini.)
+    GEMINI_API_KEY: ""
+    GOOGLE_API_KEY: ""
+    PYTHONDONTWRITEBYTECODE: "1"
